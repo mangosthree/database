@@ -44,14 +44,14 @@ BEGIN
 
     -- Expected Values
     SET @cOldVersion = '22';
-    SET @cOldStructure = '10';
-    SET @cOldContent = '003';
-    SET @cOldDescription = 'Cata_Warden_X64_Checks';
+    SET @cOldStructure = '12';
+    SET @cOldContent = '033';
+    SET @cOldDescription = 'Gilneas_Stray_Spawns';
 
     -- New Values
     SET @cNewVersion = '22';
-    SET @cNewStructure = '10';
-    SET @cNewContent = '004';
+    SET @cNewStructure = '12';
+    SET @cNewContent = '034';
                             -- DESCRIPTION IS 30 Characters MAX
     SET @cNewDescription = 'Water_Elemental_Modelid2';
 

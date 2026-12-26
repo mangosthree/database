@@ -44,14 +44,14 @@ BEGIN
 
     -- Expected Values
     SET @cOldVersion = '22';
-    SET @cOldStructure = '10';
-    SET @cOldContent = '006';
+    SET @cOldStructure = '12';
+    SET @cOldContent = '036';
     SET @cOldDescription = 'Baradin_Hold';
 
     -- New Values
     SET @cNewVersion = '22';
-    SET @cNewStructure = '10';
-    SET @cNewContent = '007';
+    SET @cNewStructure = '12';
+    SET @cNewContent = '037';
                             -- DESCRIPTION IS 30 Characters MAX
     SET @cNewDescription = 'Feast_of_Winter_Veil';
 

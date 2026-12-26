@@ -44,19 +44,19 @@ BEGIN
 
     -- Expected Values
     SET @cOldVersion = '22';
-    SET @cOldStructure = '10';
-    SET @cOldContent = '004';
-    SET @cOldDescription = 'Water_Elemental_Modelid2';
+    SET @cOldStructure = '12';
+    SET @cOldContent = '035';
+    SET @cOldDescription = 'Vashjir_Ghost_Seahorse';
 
     -- New Values
     SET @cNewVersion = '22';
-    SET @cNewStructure = '10';
-    SET @cNewContent = '005';
+    SET @cNewStructure = '12';
+    SET @cNewContent = '036';
                             -- DESCRIPTION IS 30 Characters MAX
-    SET @cNewDescription = 'Vashjir_Ghost_Seahorse';
+    SET @cNewDescription = 'Baradin_Hold';
 
                         -- COMMENT is 150 Characters MAX
-    SET @cNewComment = 'Let living players ride the Abyssal Seahorse; ghosts in Vashj''ir get the [DND] Vashj''ir Ghost speed aura instead';
+    SET @cNewComment = 'Baradin Hold: Argaloth, Occu''thar and instance scripts, Alizabal texts, Eyestalk passengers, Disciple of Hate EventAI, floating Eye of Occu''thar';
 
     -- Evaluate all settings
     SET @cCurResult := (SELECT `description` FROM `db_version`
@@ -81,31 +81,92 @@ BEGIN
         -- -- PLACE UPDATE SQL BELOW -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- --
         -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -
 
-        -- Abyssal Seahorse (75207) is the mount taught by Subdued Abyssal
-        -- Seahorse (54465), the reward of The Abyssal Ride (25371).
-        -- Its five `spell_area` rows all required the Ghost aura (8326) and
-        -- cast it automatically. Any `spell_area` row limits a spell to the
-        -- players who fit at least one of them, so a living player could
-        -- never cast the seahorse (SPELL_FAILED_INCORRECT_AREA anywhere in
-        -- Vashj'ir). A ghost never got it either: 75207 is an ordinary mount
-        -- that does not persist through death, so the aura is refused on a
-        -- dead player. The spell's own area group in Spell.dbc already keeps
-        -- it to Vashj'ir, so it needs no `spell_area` row at all.
-        DELETE FROM `spell_area` WHERE `spell` = 75207;
+        -- Baradin Hold (map 757): bind the ScriptDev3 scripts for the instance,
+        -- Alizabal's intro trigger, Argaloth, Occu'thar and their helpers.
+        -- boss_alizabal is already bound.
+        DELETE FROM `script_binding` WHERE `ScriptName` IN ('instance_baradin_hold', 'at_alizabal_intro', 'boss_argaloth',
+            'npc_fel_flames', 'boss_occuthar', 'npc_occuthar_focus_fire', 'npc_eye_of_occuthar');
+        INSERT INTO `script_binding` (`type`, `ScriptName`, `bind`, `data`) VALUES
+        (10, 'instance_baradin_hold', 757, 0),
+        (3, 'at_alizabal_intro', 7246, 0),          -- just inside Alizabal's door
+        (0, 'boss_argaloth', 47120, 0),
+        (0, 'npc_fel_flames', 47829, 0),
+        (0, 'boss_occuthar', 52363, 0),
+        (0, 'npc_occuthar_focus_fire', 52369, 0),   -- the Eyestalk that marks a Focused Fire spot
+        (0, 'npc_eye_of_occuthar', 52389, 0);
 
-        -- A ghost in Vashj'ir gets [DND] Vashj'ir Ghost (94993) instead:
-        -- +110% run speed and +169% swim speed, flagged for ghosts only and
-        -- persisting through death. It has no area group, so the server
-        -- applies it, the same way as the Swift Spectral Gryphon rows: cast
-        -- automatically while the player has Ghost (8326) and is in one of
-        -- these zones. Every Vashj'ir area resolves to one of the four.
-        -- Resurrecting or leaving Vashj'ir removes it again.
-        DELETE FROM `spell_area` WHERE `spell` = 94993;
-        INSERT INTO `spell_area` (`spell`, `area`, `quest_start`, `quest_start_active`, `quest_end`, `condition_id`, `aura_spell`, `racemask`, `gender`, `autocast`) VALUES
-        (94993, 5146, 0, 0, 0, 0, 8326, 0, 2, 1),   -- Vashj'ir
-        (94993, 4815, 0, 0, 0, 0, 8326, 0, 2, 1),   -- Kelp'thar Forest
-        (94993, 5144, 0, 0, 0, 0, 8326, 0, 2, 1),   -- Shimmering Expanse
-        (94993, 5145, 0, 0, 0, 0, 8326, 0, 2, 1);   -- Abyssal Depths
+        -- Alizabal's texts move to the map's own range (-1757xxx) and get
+        -- their sounds; the skewer raid emote is new.
+        DELETE FROM `script_texts` WHERE `entry` BETWEEN -1999941 AND -1999927;
+        DELETE FROM `script_texts` WHERE `entry` BETWEEN -1757015 AND -1757000;
+        INSERT INTO `script_texts` (`entry`, `content_default`, `sound`, `type`, `language`, `emote`, `comment`) VALUES
+        (-1757000, 'How I HATE this place. My captors may be long-dead, but don''t think I won''t take it all out on you miserable treasure-hunters.', 25779, 1, 0, 0, 'alizabal SAY_INTRO'),
+        (-1757001, 'I hate adventurers.', 25777, 1, 0, 0, 'alizabal SAY_AGGRO'),
+        (-1757002, 'Feel my hatred!', 25787, 1, 0, 0, 'alizabal SAY_SEETHING_HATE_1'),
+        (-1757003, 'My hate will consume you!', 25789, 1, 0, 0, 'alizabal SAY_SEETHING_HATE_2'),
+        (-1757004, 'My hatred burns!', 25788, 1, 0, 0, 'alizabal SAY_SEETHING_HATE_3'),
+        (-1757005, 'Alizabal skewers $N to the ground.', 0, 3, 0, 0, 'alizabal EMOTE_SKEWER'),
+        (-1757006, 'I hate armor.', 25785, 1, 0, 0, 'alizabal SAY_SKEWER_1'),
+        (-1757007, 'I hate martyrs.', 25786, 1, 0, 0, 'alizabal SAY_SKEWER_2'),
+        (-1757008, 'I hate standing still.', 25791, 1, 0, 0, 'alizabal SAY_BLADE_DANCE_1'),
+        (-1757009, 'I hate you all!', 25790, 1, 0, 0, 'alizabal SAY_BLADE_DANCE_2'),
+        (-1757010, 'I hate mercy.', 25783, 1, 0, 0, 'alizabal SAY_SLAY_1'),
+        (-1757011, 'I still hate you.', 25781, 1, 0, 0, 'alizabal SAY_SLAY_2'),
+        (-1757012, 'Do you hate me? Good.', 25782, 1, 0, 0, 'alizabal SAY_SLAY_3'),
+        (-1757013, 'I didn''t hate that.', 25784, 1, 0, 0, 'alizabal SAY_SLAY_4'),
+        (-1757014, 'I hate... every one of you...', 25778, 1, 0, 0, 'alizabal SAY_DEATH'),
+        (-1757015, 'I hate incompetent raiders.', 25780, 1, 0, 0, 'alizabal SAY_WIPE');
+
+        -- Alizabal's door was spawned for 10-man only, and players could
+        -- open it themselves: give it the 25-man spawn and the same
+        -- faction and flags as Argaloth's and Occu'thar's doors.
+        UPDATE `gameobject` SET `spawnMask` = 15 WHERE `guid` = 207849 AND `id` = 209849;
+        UPDATE `gameobject_template` SET `faction` = 114, `flags` = 32 WHERE `entry` = 209849;
+
+        -- Fel Flames (Argaloth's Fel Firestorm) burn with Fel Flames
+        -- (88999). At level 1 nearly all of it missed level 85 players, so
+        -- they get Argaloth's level; nobody can target or attack them.
+        UPDATE `creature_template` SET `MinLevel` = 88, `MaxLevel` = 88, `UnitFlags` = 33554434 WHERE `Entry` = 47829;
+
+        -- Occu'thar's seven Eyestalks ride his back as vehicle passengers
+        -- (seats 0-6 of vehicle 1598) instead of standing there as loose
+        -- spawns; the script makes them cast Focused Fire and the Eyes.
+        -- The two placed Focused Fire Eyestalks (52369) go too: the script
+        -- summons one wherever Focused Fire lands.
+        DELETE FROM `creature_addon` WHERE `guid` IN (332369, 332370, 332371, 332372, 332373, 332374, 332375, 332394, 332544);
+        DELETE FROM `creature` WHERE `guid` IN (332369, 332370, 332371, 332372, 332373, 332374, 332375) AND `id` = 52368;
+        DELETE FROM `creature` WHERE `guid` IN (332394, 332544) AND `id` = 52369;
+        DELETE FROM `vehicle_accessory` WHERE `vehicle_entry` = 52363;
+        INSERT INTO `vehicle_accessory` (`vehicle_entry`, `seat`, `accessory_entry`, `comment`) VALUES
+        (52363, 0, 52368, 'Occu''thar - Eyestalk'),
+        (52363, 1, 52368, 'Occu''thar - Eyestalk'),
+        (52363, 2, 52368, 'Occu''thar - Eyestalk'),
+        (52363, 3, 52368, 'Occu''thar - Eyestalk'),
+        (52363, 4, 52368, 'Occu''thar - Eyestalk'),
+        (52363, 5, 52368, 'Occu''thar - Eyestalk'),
+        (52363, 6, 52368, 'Occu''thar - Eyestalk');
+
+        -- Disciple of Hate (Alizabal's trash, 4.3.2): Run Through on its
+        -- target every 15 sec, Whirl of Blades every 25 sec, in both raid
+        -- sizes (event flags: repeatable, difficulty 0 and 1). The instance
+        -- script despawns them once Alizabal is dead.
+        UPDATE `creature_template` SET `AIName` = 'EventAI' WHERE `Entry` = 56350;
+        DELETE FROM `creature_ai_scripts` WHERE `creature_id` = 56350;
+        INSERT INTO `creature_ai_scripts` (`id`, `creature_id`, `event_type`, `event_inverse_phase_mask`, `event_chance`, `event_flags`,
+            `event_param1`, `event_param2`, `event_param3`, `event_param4`,
+            `action1_type`, `action1_param1`, `action1_param2`, `action1_param3`,
+            `action2_type`, `action2_param1`, `action2_param2`, `action2_param3`,
+            `action3_type`, `action3_param1`, `action3_param2`, `action3_param3`, `comment`) VALUES
+        (5635001, 56350, 0, 0, 100, 7, 15000, 15000, 15000, 15000, 11, 105859, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 'Disciple of Hate - Cast Run Through'),
+        (5635002, 56350, 0, 0, 100, 7, 25000, 25000, 25000, 25000, 11, 105855, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'Disciple of Hate - Cast Whirl of Blades');
+
+        -- The Eye of Occu'thar floating over the hall (56372) gets its eye
+        -- visual and the Eyes of Occu'thar melee proc, as in TrinityCore's
+        -- sniffed spawns. (The fifteen lying about it, 56369, already spawn
+        -- as corpses.)
+        DELETE FROM `creature_template_addon` WHERE `entry` = 56372;
+        INSERT INTO `creature_template_addon` (`entry`, `mount`, `bytes1`, `b2_0_sheath`, `b2_1_pvp_state`, `emote`, `moveflags`, `auras`) VALUES
+        (56372, 0, 50331648, 1, 0, 0, 0, '96995 97004');  -- hovering; Eye of Occu'thar Visual, Eyes of Occu'thar
 
         -- -- PLACE UPDATE SQL ABOVE -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- --
         -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -
